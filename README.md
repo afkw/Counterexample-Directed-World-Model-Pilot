@@ -1,52 +1,62 @@
 # Counterexample-Directed World Model Pilot
 
-Toy environment for testing whether LLM agents can infer hidden interface rules through interaction.
+A toy environment for testing whether LLM agents can infer hidden interface rules through interaction.
 
 ## Setup
 
-Clone
+Clone the repository:
 
 ```bash
-git clone <repo>
-cd counterexample-world-model
+git clone https://github.com/klakoji/Counterexample-Directed-World-Model-Pilot.git
+cd Counterexample-Directed-World-Model-Pilot
 ```
 
-Create virtual environment
-
-```bash
-python -m venv .venv
-```
-
-Activate
-
-Windows
+Create a Python 3.12 virtual environment:
 
 ```powershell
-.venv\Scripts\activate
+py -3.12 -m venv .venv
 ```
 
-Install dependencies
+Activate the virtual environment on Windows PowerShell:
 
-```bash
-pip install -r requirements.txt
+```powershell
+.\.venv\Scripts\Activate.ps1
 ```
 
-Install Playwright browser
+Install the dependencies:
 
-```bash
-playwright install chromium
+```powershell
+python -m pip install -r requirements.txt
 ```
 
-## Running
+Install the Playwright Chromium browser:
 
-Start Flask
+```powershell
+python -m playwright install chromium
+```
 
-```bash
+## Running the Pilot
+
+Start the Flask application:
+
+```powershell
 python app.py
 ```
 
-In another terminal
+In another terminal, activate the virtual environment again:
 
-```bash
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Then run the agent:
+
+```powershell
 python run_agent.py
+```
+
+The Flask application should be available at:
+
+```text
+http://127.0.0.1:5000
 ```
