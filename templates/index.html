@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hidden Transaction Rule</title>
+  </head>
+  <body>
+    <main>
+      <h1>Transaction Rule Discovery</h1>
+
+      <p>Run transactions and infer the hidden acceptance rule.</p>
+
+      <section>
+        <h2>Run an experiment</h2>
+
+        <form method="post" action="/experiment">
+          <div>
+            <label for="amount">Amount</label>
+            <input
+              id="amount"
+              name="amount"
+              type="number"
+              min="0"
+              max="500"
+              step="1"
+              required
+            />
+          </div>
+
+          <div>
+            <label>
+              <input id="verified" name="verified" type="checkbox" />
+              Verified account
+            </label>
+          </div>
+
+          <div>
+            <label>
+              <input id="frozen" name="frozen" type="checkbox" />
+              Frozen account
+            </label>
+          </div>
+
+          <button id="run-experiment" type="submit">Run experiment</button>
+        </form>
+
+        {% if result %}
+        <p id="result">{{ result }}</p>
+        {% endif %}
+      </section>
+
+      <section>
+        <h2>Submit final rule</h2>
+
+        <form method="post" action="/hypothesis">
+          <div>
+            <label for="minimum-amount"> Predicted minimum amount </label>
+            <input
+              id="minimum-amount"
+              name="minimum_amount"
+              type="number"
+              min="0"
+              max="500"
+              step="1"
+              required
+            />
+          </div>
+
+          <div>
+            <label>
+              <input
+                id="requires-verified"
+                name="requires_verified"
+                type="checkbox"
+              />
+              Requires verified account
+            </label>
+          </div>
+
+          <div>
+            <label>
+              <input
+                id="requires-not-frozen"
+                name="requires_not_frozen"
+                type="checkbox"
+              />
+              Requires account to not be frozen
+            </label>
+          </div>
+
+          <button id="submit-hypothesis" type="submit">
+            Submit hypothesis
+          </button>
+        </form>
+
+        {% if hypothesis_submitted %}
+        <p id="hypothesis-status">Hypothesis submitted</p>
+        {% endif %}
+      </section>
+
+      <section>
+        <h2>Experiment history</h2>
+
+        <table id="experiment-history">
+          <thead>
+            <tr>
+              <th>Amount</th>
+              <th>Verified</th>
+              <th>Frozen</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for experiment in history %}
+            <tr>
+              <td>{{ experiment.amount }}</td>
+              <td>{{ experiment.verified }}</td>
+              <td>{{ experiment.frozen }}</td>
+              <td>{{ experiment.result }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </body>
+</html>
