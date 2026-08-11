@@ -1,0 +1,13 @@
+{
+  "task_id": "transaction_medium_003",
+  "family": "transaction",
+  "instruction": "Infer and submit the exact hidden transaction acceptance rule.",
+  "max_experiments": 10,
+  "difficulty": "medium",
+  "rule": {
+    "minimum_amount": 100,
+    "requires_verified": false,
+    "requires_not_frozen": true,
+    "premium_bypass": false
+  }
+}

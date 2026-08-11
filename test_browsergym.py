@@ -7,10 +7,9 @@ def main() -> None:
     env = BrowserEnv(
         task_entrypoint=HiddenTransactionTask,
         task_kwargs={
-            "max_experiments": 10,
+            "task_id": "transaction_medium_001",
         },
-        headless=False,
-        slow_mo=300,
+        headless=True,
     )
 
     try:

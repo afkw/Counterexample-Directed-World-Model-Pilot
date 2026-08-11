@@ -25,6 +25,16 @@ test-results/
 # Results
 results/*.json
 results/*.txt
+results/*.jsonl
+traces/
+
+# Generated presentation artifacts
+deck_work/
+*.inspect.ndjson
+~$*.pptx
+BrowserGym_Benchmark_Update.pptx
 
 # Environment variables
 .env
+.env.*
+!.env.example

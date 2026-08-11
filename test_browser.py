@@ -1,5 +1,4 @@
 from playwright.sync_api import sync_playwright
-import time
 
 def main() -> None:
     with sync_playwright() as playwright:
@@ -11,7 +10,7 @@ def main() -> None:
         page.fill("#amount", "80")
         page.check("#verified")
         page.uncheck("#frozen")
-        page.click("#submit-transaction")
+        page.click("#run-experiment")
 
         result = page.locator("#result").inner_text()
         print(f"Observed result: {result}")

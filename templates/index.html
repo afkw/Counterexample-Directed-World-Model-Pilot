@@ -9,6 +9,10 @@
       <h1>Transaction Rule Discovery</h1>
 
       <p>Run transactions and infer the hidden acceptance rule.</p>
+      <p id="task-info">
+        Task: {{ task.task_id }} ({{ task.difficulty }}) &mdash; budget: {{
+        history|length }}/{{ task.max_experiments }}
+      </p>
 
       <section>
         <h2>Run an experiment</h2>
@@ -39,6 +43,12 @@
               <input id="frozen" name="frozen" type="checkbox" />
               Frozen account
             </label>
+          </div>
+          <div>
+            <label
+              ><input id="premium" name="premium" type="checkbox" /> Premium
+              account</label
+            >
           </div>
 
           <button id="run-experiment" type="submit">Run experiment</button>
@@ -91,6 +101,16 @@
           <button id="submit-hypothesis" type="submit">
             Submit hypothesis
           </button>
+          <div>
+            <label
+              ><input
+                id="premium-bypass"
+                name="premium_bypass"
+                type="checkbox"
+              />
+              Premium users bypass amount and verification requirements</label
+            >
+          </div>
         </form>
 
         {% if hypothesis_submitted %}
@@ -107,6 +127,7 @@
               <th>Amount</th>
               <th>Verified</th>
               <th>Frozen</th>
+              <th>Premium</th>
               <th>Result</th>
             </tr>
           </thead>
@@ -117,6 +138,7 @@
               <td>{{ experiment.amount }}</td>
               <td>{{ experiment.verified }}</td>
               <td>{{ experiment.frozen }}</td>
+              <td>{{ experiment.premium }}</td>
               <td>{{ experiment.result }}</td>
             </tr>
             {% endfor %}
