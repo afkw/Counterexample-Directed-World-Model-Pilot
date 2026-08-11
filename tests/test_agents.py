@@ -1,4 +1,3 @@
-from agents import make_agent
 from agents.gemini_agent import GeminiAgent
 from benchmark.task_loader import load_task
 from environment import transaction_succeeds
@@ -34,22 +33,6 @@ class FakeGeminiClient:
             },
             "reason": "matches observations",
         }
-
-
-def test_active_agent_is_reproducible_and_recovers_medium_rule() -> None:
-    task = load_task("transaction_medium_001")
-    agent = make_agent("active", task.rule)
-    first = agent.run(lambda tx: transaction_succeeds(tx, task.rule), task.max_experiments, 7)
-    second = agent.run(lambda tx: transaction_succeeds(tx, task.rule), task.max_experiments, 7)
-    assert first == second
-    assert first.rule == task.rule
-
-
-def test_oracle_is_explicit_zero_experiment_ceiling() -> None:
-    task = load_task("transaction_hard_001")
-    result = make_agent("oracle", task.rule).run(lambda tx: False, task.max_experiments, 0)
-    assert result.rule == task.rule
-    assert result.experiments == []
 
 
 def test_gemini_agent_uses_json_client_and_records_experiments() -> None:

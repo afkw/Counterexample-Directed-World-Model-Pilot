@@ -2,7 +2,7 @@
 
 A small BrowserGym-compatible benchmark for studying how agents infer hidden transaction rules through experimentation.
 
-The original Flask/Playwright pilot remains usable, while nine configurable tasks, automatic rule scoring, three reference agents, a Gemini-backed benchmark agent, JSONL results, and per-episode traces make experiments reproducible.
+The original Flask/Playwright pilot remains usable, while nine configurable tasks, automatic rule scoring, a Gemini-backed benchmark agent, JSONL results, and per-episode traces make experiments reproducible.
 
 ## What is included
 
@@ -10,10 +10,8 @@ The original Flask/Playwright pilot remains usable, while nine configurable task
 - 3 medium tasks with conjunctive account conditions
 - 3 hard tasks with a premium-user exception
 - Exact rule recovery, component accuracy, behavioral accuracy, over/undergeneralization, exception recall, budget, repetition, and confidence metrics
-- Random, active hypothesis-elimination, oracle-ceiling, and Gemini agents
+- Gemini-backed benchmark agent that chooses experiments and submits final rules
 - A parameterized `AbstractBrowserTask` wrapper for BrowserGym 0.14.3
-
-The oracle deliberately receives the ground-truth rule and uses zero experiments. It is an upper bound, not a realistic agent. The other baselines only receive experiment outcomes.
 
 ## Setup (Python 3.12)
 
@@ -24,7 +22,7 @@ python -m pip install -r requirements.txt
 python -m playwright install chromium
 ```
 
-API keys belong in `.env`, which is ignored by Git. Never commit it. `FLASK_SECRET_KEY` is optional; the app generates an ephemeral development key when it is absent. The deterministic baselines need no API keys.
+API keys belong in `.env`, which is ignored by Git. Never commit it. `FLASK_SECRET_KEY` is optional; the app generates an ephemeral development key when it is absent.
 
 To run Gemini inside the benchmark, set:
 
@@ -35,22 +33,21 @@ GEMINI_MODEL=gemini-...
 
 ## Run the benchmark
 
-Run all tasks, agents, and three seeds (81 episodes):
+Run all tasks and three seeds:
 
 ```powershell
-python run_benchmark.py --agent all --seeds 3
+python run_benchmark.py --seeds 3
 ```
 
 Useful subsets:
 
 ```powershell
-python run_benchmark.py --agent active --difficulty hard --seeds 5
-python run_benchmark.py --agent random --task transaction_easy_001 --seeds 10
-python run_benchmark.py --agent oracle --seeds 1 --output results\oracle.jsonl
-python run_benchmark.py --agent gemini --task transaction_medium_001 --seeds 1 --max-experiments 3
+python run_benchmark.py --difficulty hard --seeds 5
+python run_benchmark.py --task transaction_easy_001 --seeds 1 --max-experiments 3
+python run_benchmark.py --task transaction_medium_001 --seeds 1 --output results\gemini_medium.jsonl
 ```
 
-The runner prints an aggregate table, saves one result per line under `results/`, and writes inspectable step traces under `traces/`. Both generated directories are ignored by Git. `--agent gemini` calls the configured Gemini model once per experiment decision plus one final-rule submission when needed. Use `--max-experiments` for low-cost smoke tests.
+The runner prints an aggregate table, saves one result per line under `results/`, and writes inspectable step traces under `traces/`. Both generated directories are ignored by Git. The runner calls the configured Gemini model once per experiment decision plus one final-rule submission when needed. Use `--max-experiments` for low-cost smoke tests.
 
 ## Run the browser environment
 

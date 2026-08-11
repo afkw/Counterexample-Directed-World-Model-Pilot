@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from typing import Any, Protocol
 
-from agents.baselines import AgentResult
+from agents.types import AgentResult
 from benchmark.task_loader import TaskInstance
 from environment import Transaction, TransactionRule
 from llm_client import GeminiClient
