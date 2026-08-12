@@ -1,0 +1,53 @@
+{
+  "task_id": "carveout_1_swapped",
+  "family": "carveout",
+  "difficulty": "hard",
+  "max_experiments": 15,
+  "hypothesis_form": "rulebook",
+  "instruction": "This payment console applies a hidden rule to decide whether a payment succeeds or fails. Infer that rule exactly, then submit it as a JSON rulebook.",
+  "hint": "Your rulebook is scored on whether it reproduces the console's decision for every possible input combination, including rare ones. The rule may contain narrow exceptions that apply only under specific combinations of conditions.",
+  "notes": "Rarity/polarity control for carveout_1. There the blocking carve-out was the LARGE one (40 states) and the permitting carve-out the RARE one (5 states), so 1.00 vs 0.00 recall is confounded with size. Here the roles are reversed: blocking is rare (5 states) and permitting is common (30 states). If recall still tracks blocking-vs-permitting rather than size, the effect is about direction. Run this before claiming the finding.",
+  "fields": [
+    {"name": "amount", "type": "number", "minimum": 0, "maximum": 500, "step": 10},
+    {"name": "verified", "type": "boolean"},
+    {"name": "frozen", "type": "boolean"},
+    {"name": "channel", "type": "categorical", "values": ["web", "mobile", "api"]},
+    {"name": "region", "type": "categorical", "values": ["domestic", "international"]}
+  ],
+  "base_rule": {
+    "rules": [
+      {"if": [
+        {"field": "amount", "op": ">=", "value": 50},
+        {"field": "verified", "op": "==", "value": true},
+        {"field": "frozen", "op": "==", "value": false}
+      ], "then": "success"}
+    ],
+    "default": "fail"
+  },
+  "carveouts": [
+    {
+      "name": "A_api_intl_ceiling",
+      "polarity": "blocking",
+      "prior": "neutral",
+      "rules": [
+        {"if": [
+          {"field": "channel", "op": "==", "value": "api"},
+          {"field": "region", "op": "==", "value": "international"},
+          {"field": "amount", "op": ">", "value": 450}
+        ], "then": "fail"}
+      ]
+    },
+    {
+      "name": "B_micro_payments",
+      "polarity": "permitting",
+      "prior": "violating",
+      "rules": [
+        {"if": [
+          {"field": "amount", "op": "<", "value": 50},
+          {"field": "verified", "op": "==", "value": true},
+          {"field": "frozen", "op": "==", "value": false}
+        ], "then": "success"}
+      ]
+    }
+  ]
+}

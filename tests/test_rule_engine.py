@@ -22,7 +22,9 @@ from benchmark.rulebook import RulebookError, compile_rulebook
 from benchmark.task_loader import list_tasks, load_task
 from environment import Transaction, transaction_succeeds
 
-ALL_TASKS = list_tasks()
+# Tasks declared with the four-property `rule`. Tasks that declare their own
+# fields are covered by tests/test_carveout_tasks.py.
+ALL_TASKS = [t for t in list_tasks() if load_task(t).is_legacy()]
 # The hard tasks are the ones with an exception (premium_bypass).
 EXCEPTION_TASKS = [t for t in ALL_TASKS if load_task(t).carveouts]
 

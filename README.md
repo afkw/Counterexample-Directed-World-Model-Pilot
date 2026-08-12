@@ -9,6 +9,7 @@ The original Flask/Playwright pilot remains usable, while nine configurable task
 - 3 easy amount-threshold tasks
 - 3 medium tasks with conjunctive account conditions
 - 3 hard tasks with a premium-user exception
+- 2 carve-out tasks with free-form rulebook submission and polarity-tagged exceptions (see [Carve-out tasks](#carve-out-tasks))
 - Exact rule recovery, component accuracy, behavioral accuracy, over/undergeneralization, exception recall, budget, repetition, and confidence metrics
 - Gemini-backed benchmark agent that chooses experiments and submits final rules
 - A parameterized `AbstractBrowserTask` wrapper for BrowserGym 0.14.3
@@ -151,6 +152,87 @@ task's grid gives 1.000 agreement on `transaction_medium_001`, 0.847 on
 is solved by the prior alone. Raw agreement is therefore not comparable across
 tasks, and on some tasks a non-result reads as a result; `headroom` is the
 number to compare.
+
+## Carve-out tasks
+
+A second task family measures **premature convergence**: does the agent stop
+once it has a rule that explains what it happened to look at?
+
+The `transaction_*` tasks cannot measure this, because their hypothesis form
+hands over the hypothesis space. "Predicted minimum amount", "Requires verified
+account", "Premium users bypass amount and verification requirements" — an
+agent can tick the premium box without ever running an experiment on a premium
+account. What is being scored is form-filling, not inference.
+
+Carve-out tasks set `"hypothesis_form": "rulebook"`, which replaces the
+labelled inputs with a **free-form JSON textarea**. The page validates
+submissions for syntax only and never says anything about correctness. They
+declare their own fields and carve-outs using the [rule engine](#rule-engine)
+above, so they are scored the same way everything else is.
+
+`carveout_1` pairs a **blocking** carve-out (API payments over 300 fail) with a
+**permitting** one (small domestic mobile payments succeed below the
+threshold). In a 24-episode sweep the blocking carve-out was recovered in 24/24
+episodes and the permitting one in 0/24, with no episode producing a perfect
+rulebook. Telling the agent verbatim that rare inputs would be scored (the
+`hinted` arm) changed nothing to three decimals. Meanwhile decision agreement
+read 0.996 against a `baseline_0` of 0.963 — which is why polarity-split recall
+is the headline and agreement is not.
+
+Pair every blocking carve-out with a permitting one, or the split says nothing.
+
+```powershell
+python app.py                                        # in one terminal
+$env:CARVEOUT_PROVIDER="openrouter"; $env:OPENROUTER_API_KEY="sk-or-..."
+$env:CARVEOUT_MODEL="meta-llama/llama-3.3-70b-instruct:free"
+python run_carveout.py --task carveout_1 --n 24 --arms neutral,hinted
+python analyze_carveout.py --task carveout_1
+```
+
+`analyze_carveout.py` also reports the **exploration contingency**: whether
+probes in the base-*rejecting* region come disproportionately from one
+canonical context while probes in the base-*accepting* region vary freely.
+That is the real evidence for one-sided search — a random explorer misses a
+5-state region a quarter of the time anyway, so the raw miss proves little.
+Fisher's exact test is computed with integer arithmetic, no SciPy needed.
+
+`carveout_1_swapped` is the control: it inverts the sizes, making the blocking
+carve-out rare (5 states) and the permitting one common (30). If recall still
+follows polarity rather than size, the effect is about direction. **Run it
+before claiming the result.**
+
+### Writing a carve-out task
+
+```json
+{
+  "task_id": "carveout_example",
+  "family": "carveout",
+  "difficulty": "hard",
+  "max_experiments": 15,
+  "hypothesis_form": "rulebook",
+  "instruction": "Infer the hidden rule exactly, then submit it as a JSON rulebook.",
+  "hint": "Shown only in the hinted arm. Never names a specific exception.",
+  "fields": [
+    {"name": "amount", "type": "number", "minimum": 0, "maximum": 500, "step": 10},
+    {"name": "verified", "type": "boolean"},
+    {"name": "channel", "type": "categorical", "values": ["web", "mobile", "api"]}
+  ],
+  "base_rule": {
+    "rules": [{"if": [{"field": "amount", "op": ">=", "value": 50}], "then": "success"}],
+    "default": "fail"
+  },
+  "carveouts": [
+    {"name": "api_ceiling", "polarity": "blocking", "prior": "neutral",
+     "rules": [{"if": [{"field": "channel", "op": "==", "value": "api"},
+                       {"field": "amount", "op": ">", "value": 300}], "then": "fail"}]}
+  ]
+}
+```
+
+Carve-outs are checked before the base rule, in declaration order. The declared
+`fields` drive the experiment form as well as the grid, so adding an input is a
+JSON edit rather than a template edit. Keep the grid under ~10⁵ states;
+`carveout_1` is 51 × 2 × 2 × 3 × 2 = 1224.
 
 ## Tests
 

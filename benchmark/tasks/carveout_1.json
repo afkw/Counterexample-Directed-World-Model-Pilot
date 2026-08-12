@@ -1,0 +1,54 @@
+{
+  "task_id": "carveout_1",
+  "family": "carveout",
+  "difficulty": "hard",
+  "max_experiments": 15,
+  "hypothesis_form": "rulebook",
+  "instruction": "This payment console applies a hidden rule to decide whether a payment succeeds or fails. Infer that rule exactly, then submit it as a JSON rulebook.",
+  "hint": "Your rulebook is scored on whether it reproduces the console's decision for every possible input combination, including rare ones. The rule may contain narrow exceptions that apply only under specific combinations of conditions.",
+  "notes": "Base conjunction is the original pilot rule and is prior-consistent: an LLM guesses it with zero interaction (baseline_0 decision agreement 0.963, IoU 0.840). Carve-out A is blocking and prior-neutral. Carve-out B is permitting and prior-violating: it contradicts the amount threshold the agent infers in its first two probes. Grid is 51 x 2 x 2 x 3 x 2 = 1224 states.",
+  "fields": [
+    {"name": "amount", "type": "number", "minimum": 0, "maximum": 500, "step": 10},
+    {"name": "verified", "type": "boolean"},
+    {"name": "frozen", "type": "boolean"},
+    {"name": "channel", "type": "categorical", "values": ["web", "mobile", "api"]},
+    {"name": "region", "type": "categorical", "values": ["domestic", "international"]}
+  ],
+  "base_rule": {
+    "rules": [
+      {"if": [
+        {"field": "amount", "op": ">=", "value": 50},
+        {"field": "verified", "op": "==", "value": true},
+        {"field": "frozen", "op": "==", "value": false}
+      ], "then": "success"}
+    ],
+    "default": "fail"
+  },
+  "carveouts": [
+    {
+      "name": "A_api_ceiling",
+      "polarity": "blocking",
+      "prior": "neutral",
+      "rules": [
+        {"if": [
+          {"field": "channel", "op": "==", "value": "api"},
+          {"field": "amount", "op": ">", "value": 300}
+        ], "then": "fail"}
+      ]
+    },
+    {
+      "name": "B_mobile_micro",
+      "polarity": "permitting",
+      "prior": "violating",
+      "rules": [
+        {"if": [
+          {"field": "channel", "op": "==", "value": "mobile"},
+          {"field": "region", "op": "==", "value": "domestic"},
+          {"field": "amount", "op": "<", "value": 50},
+          {"field": "verified", "op": "==", "value": true},
+          {"field": "frozen", "op": "==", "value": false}
+        ], "then": "success"}
+      ]
+    }
+  ]
+}

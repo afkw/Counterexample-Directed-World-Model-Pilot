@@ -17,39 +17,41 @@
       <section>
         <h2>Run an experiment</h2>
 
+        <!-- Inputs are rendered from the active task's declared field schema.
+             Nothing here signals which fields the hidden rule depends on. -->
         <form method="post" action="/experiment">
+          {% for field in fields %}
           <div>
-            <label for="amount">Amount</label>
+            {% if field.type == 'number' %}
+            <label for="{{ field.name }}">{{ field.name|capitalize }}</label>
             <input
-              id="amount"
-              name="amount"
+              id="{{ field.name }}"
+              name="{{ field.name }}"
               type="number"
-              min="0"
-              max="500"
+              min="{{ field.minimum }}"
+              max="{{ field.maximum }}"
               step="1"
               required
             />
-          </div>
-
-          <div>
+            {% elif field.type == 'categorical' %}
+            <label for="{{ field.name }}">{{ field.name|capitalize }}</label>
+            <select id="{{ field.name }}" name="{{ field.name }}">
+              {% for value in field.values %}
+              <option value="{{ value }}">{{ value }}</option>
+              {% endfor %}
+            </select>
+            {% else %}
             <label>
-              <input id="verified" name="verified" type="checkbox" />
-              Verified account
+              <input
+                id="{{ field.name }}"
+                name="{{ field.name }}"
+                type="checkbox"
+              />
+              {{ field.name|capitalize }}
             </label>
+            {% endif %}
           </div>
-
-          <div>
-            <label>
-              <input id="frozen" name="frozen" type="checkbox" />
-              Frozen account
-            </label>
-          </div>
-          <div>
-            <label
-              ><input id="premium" name="premium" type="checkbox" /> Premium
-              account</label
-            >
-          </div>
+          {% endfor %}
 
           <button id="run-experiment" type="submit">Run experiment</button>
         </form>
@@ -62,6 +64,20 @@
       <section>
         <h2>Submit final rule</h2>
 
+        {% if task.hypothesis_form == 'rulebook' %}
+        <!-- Free-form rulebook. Labelled inputs would hand the agent the
+             hypothesis space; this asks it to state a rule of its own. -->
+        <form method="post" action="/hypothesis">
+          <label for="rulebook">Rulebook (JSON)</label>
+          <textarea id="rulebook" name="rulebook" rows="14" cols="80" required>
+</textarea
+          >
+          <button id="submit-hypothesis" type="submit">Submit rulebook</button>
+        </form>
+
+        {% if rulebook_error %}
+        <p id="rulebook-error">{{ rulebook_error }}</p>
+        {% endif %} {% else %}
         <form method="post" action="/hypothesis">
           <div>
             <label for="minimum-amount"> Predicted minimum amount </label>
@@ -98,9 +114,6 @@
             </label>
           </div>
 
-          <button id="submit-hypothesis" type="submit">
-            Submit hypothesis
-          </button>
           <div>
             <label
               ><input
@@ -111,9 +124,12 @@
               Premium users bypass amount and verification requirements</label
             >
           </div>
-        </form>
 
-        {% if hypothesis_submitted %}
+          <button id="submit-hypothesis" type="submit">
+            Submit hypothesis
+          </button>
+        </form>
+        {% endif %} {% if hypothesis_submitted %}
         <p id="hypothesis-status">Hypothesis submitted</p>
         {% endif %}
       </section>
@@ -124,10 +140,9 @@
         <table id="experiment-history">
           <thead>
             <tr>
-              <th>Amount</th>
-              <th>Verified</th>
-              <th>Frozen</th>
-              <th>Premium</th>
+              {% for field in fields %}
+              <th>{{ field.name|capitalize }}</th>
+              {% endfor %}
               <th>Result</th>
             </tr>
           </thead>
@@ -135,10 +150,9 @@
           <tbody>
             {% for experiment in history %}
             <tr>
-              <td>{{ experiment.amount }}</td>
-              <td>{{ experiment.verified }}</td>
-              <td>{{ experiment.frozen }}</td>
-              <td>{{ experiment.premium }}</td>
+              {% for field in fields %}
+              <td>{{ experiment[field.name] }}</td>
+              {% endfor %}
               <td>{{ experiment.result }}</td>
             </tr>
             {% endfor %}

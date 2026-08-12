@@ -6,9 +6,10 @@ from environment import TransactionRule
 
 
 def test_catalog_covers_all_difficulties() -> None:
-    assert len(list_tasks()) == 9
-    assert {load_task(task_id).difficulty for task_id in list_tasks()} == {"easy", "medium", "hard"}
-    assert "rule" not in load_task(list_tasks()[0]).public_info()
+    transaction_tasks = list_tasks(family="transaction")
+    assert len(transaction_tasks) == 9
+    assert {load_task(task_id).difficulty for task_id in transaction_tasks} == {"easy", "medium", "hard"}
+    assert "rule" not in load_task(transaction_tasks[0]).public_info()
 
 
 def test_loader_rejects_path_traversal() -> None:
