@@ -103,6 +103,55 @@ Copy a JSON file in `benchmark/tasks/`, give it a matching unique `task_id`, and
 
 Allowed amounts are 0–500. The task loader validates the file before an episode starts.
 
+## Rule engine
+
+Under `benchmark/`, a task's ground truth is compiled to a **rulebook** — an
+ordered list of conditions, first match wins — and scored by comparing
+predicates over an enumerated grid of states. The four-property `rule` above is
+converted to a rulebook internally, so nothing about the nine shipped tasks
+changes; `tests/test_rule_engine.py` asserts the conversion agrees with
+`environment.transaction_succeeds` on every grid state of every task.
+
+Two things this makes possible that the four-property form could not express.
+
+**Tasks can declare their own inputs.** Instead of the fixed
+`amount / verified / frozen / premium`, a task may declare `fields` and a
+`base_rule`, and the declaration drives the scoring grid and the field names
+the DSL accepts:
+
+```json
+"fields": [
+  {"name": "amount", "type": "number", "minimum": 0, "maximum": 500, "step": 10},
+  {"name": "verified", "type": "boolean"},
+  {"name": "channel", "type": "categorical", "values": ["web", "mobile", "api"]}
+],
+"base_rule": {
+  "rules": [{"if": [{"field": "amount", "op": ">=", "value": 50}], "then": "success"}],
+  "default": "fail"
+}
+```
+
+**Exceptions are scored over the states they cover.** `premium_bypass` is now
+represented as a named carve-out tagged `permitting` — it accepts payments the
+base rule rejects. `benchmark/evaluator.py` scores it with
+`exception_recall = float(submitted.premium_bypass == truth.premium_bypass)`,
+a single boolean: on the six tasks where it is false, an agent that never
+probes a premium account still scores 1.0. `benchmark/grid_scorer.py` instead
+reports recall over the states the exception actually covers, so never probing
+scores 0. Both scorers are available; nothing forces the switch.
+
+Every grid-scored result carries **`baseline_0`** — what the base rule alone
+scores with no experiments run — and **`headroom`**, the difference.
+
+This matters because the floor is different for every task and is sometimes
+very high. Scoring the zero-interaction guess `amount >= 50 AND verified AND
+NOT frozen` — what a model proposes before running anything — against each
+task's grid gives 1.000 agreement on `transaction_medium_001`, 0.847 on
+`transaction_hard_001`, and 0.287 on `transaction_easy_001`. The first of those
+is solved by the prior alone. Raw agreement is therefore not comparable across
+tasks, and on some tasks a non-result reads as a result; `headroom` is the
+number to compare.
+
 ## Tests
 
 ```powershell
